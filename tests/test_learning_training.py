@@ -11,7 +11,7 @@ def test_review_schedule_and_prerequisite_preview():
     b = LearningItem("b", "进阶", prerequisites=("a",))
     planner = LearningPlanner([a, b])
     assert "b" in planner.next_session()["preview"]
-    assert planner.due_reviews(base + timedelta(days=2))["review"] if False else True
+    assert [x.item_id for x in planner.due_reviews(base + timedelta(days=2))] == ["a"]
 
 def test_truth_review_preserves_support_and_refutation():
     claim = ClaimRecord("c1", "claim")
@@ -28,6 +28,7 @@ def test_ngram_train_save_resume(tmp_path):
     loaded = NGramLanguageModel.load(path)
     assert loaded.documents_seen == 2
     assert loaded.predict_next(["hello"])
+    assert " " in loaded.generate("hello", 2)
 
 def test_adaptive_controller_changes_learning_rates():
     class P:
