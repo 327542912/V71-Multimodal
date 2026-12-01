@@ -1,83 +1,97 @@
-# V71 on Termux (Android CPU-first)
+# V71 on Redmi K70E / Termux (12 GB RAM, Dimensity, CPU-first)
+
+## Honest capability target
+
+This device can run a **real pretrained instruction LLM locally** in GGUF quantized form. V71 uses llama.cpp for neural language generation and keeps its Xiang→Shu→Li stage history, evidence ledger, review scheduler, and local corpus as the cognition/memory layer around that model.
+
+Do not confuse the experimental n-gram baseline with the LLM: it is only a data-pipeline test. The phone is not a realistic platform for pretraining a multi-billion-parameter model from random initialization. It can run inference and manage/learn from local knowledge; parameter fine-tuning is a separate, very slow and memory-constrained task.
 
 ## 1. Prepare Termux
 
-Install Termux from F-Droid or the official GitHub releases. In Termux:
+Use current Termux from F-Droid or the official GitHub release. Keep model files under Termux home for better filesystem performance.
 
 ```bash
-pkg update && pkg upgrade
-pkg install python git
+pkg update && pkg upgrade -y
+pkg install git cmake clang make ninja python git-lfs -y
 termux-setup-storage
+termux-wake-lock
 ```
 
-Clone the public repository:
+Check device capabilities after installing the V71 package:
+
+```bash
+cd ~/V71-Multimodal
+python -m pip install -e .
+python -m v71.cli device
+```
+
+## 2. Build llama.cpp for the phone CPU
+
+The first target is a portable ARM64 CPU build. llama.cpp detects supported CPU kernels at runtime; CPU remains the reliable fallback.
 
 ```bash
 cd ~
-git clone https://github.com/327542912/V71-Multimodal.git
-cd V71-Multimodal
-python -m pip install --upgrade pip
-python -m pip install -e .
+git clone https://github.com/ggml-org/llama.cpp
+cd llama.cpp
+cmake -B build -DCMAKE_BUILD_TYPE=Release \
+  -DGGML_OPENMP=OFF -DGGML_LLAMAFILE=OFF
+cmake --build build --config Release -j2 --target llama-cli
+mkdir -p $PREFIX/bin
+ln -sf ~/llama.cpp/build/bin/llama-cli $PREFIX/bin/llama-cli
+llama-cli --help
 ```
 
-If editable installation is unavailable on your Termux Python build, run commands from the repository root with `PYTHONPATH=.`.
+If compilation is killed by Android memory pressure, use `-j1`, close other apps, and keep Termux in the foreground. Start with CPU. Vulkan/OpenCL acceleration is optional and must be detected and benchmarked; do not assume the Dimensity GPU is automatically available to Termux.
 
-## 2. Train from phone-local files
+## 3. Download a real pretrained LLM
 
-Put your permitted text datasets under Android Download, for example:
+Recommended first model: Qwen2.5-3B-Instruct GGUF, Q4_K_M quantization (about 2.1 GB according to the model card). It is an instruction-tuned 3.09B-parameter model with Chinese, English, Japanese, and other multilingual support. The model card declares a Qwen-specific research license; review its current terms before use, especially for commercial use. If memory pressure is high, use the 1.5B Q4_K_M variant.
 
 ```bash
-ls ~/storage/shared/Download
+python -m pip install -U huggingface_hub
+mkdir -p ~/models/v71
+hf download Qwen/Qwen2.5-3B-Instruct-GGUF \
+  qwen2.5-3b-instruct-q4_k_m.gguf \
+  --local-dir ~/models/v71
+```
+
+If that exact filename is not listed by the model repository, inspect its Files tab and choose the Q4_K_M file. Do not download the full repository.
+
+## 4. Run it through V71
+
+```bash
+cd ~/V71-Multimodal
+python -m v71.cli chat \
+  --model ~/models/v71/qwen2.5-3b-instruct-q4_k_m.gguf \
+  --prompt "用中文解释象动、数动、理动之间的因果关系。" \
+  --tokens 256 --context 4096
+```
+
+The V71 runtime uses llama.cpp with CPU threads selected conservatively to leave resources for Android. The default profile starts with zero GPU layers. If the device exposes a working Vulkan backend in a later tested build, that can be enabled explicitly after benchmarking.
+
+## 5. Phone-local datasets and public datasets
+
+Phone-local text sources support TXT, MD, JSONL (text/content/body field), and CSV (text/content/body column). Use Android shared storage after `termux-setup-storage`:
+
+```bash
 python -m v71.cli train-text \
   --data ~/storage/shared/Download/V71Corpus \
-  --output ~/storage/shared/V71/text_model.json \
+  --output ~/storage/shared/V71/baseline.json \
   --manifest ~/storage/shared/V71/dataset_manifest.json \
-  --max-documents 5000 --checkpoint-every 50
+  --checkpoint-every 50 --max-documents 5000
 ```
 
-Supported local formats: `.txt`, `.md`, `.jsonl` (text/content/body field), and `.csv` (text/content/body column). Directories are scanned recursively. Oversized files are skipped by the default per-file size limit.
+This command trains the small n-gram baseline to validate ingestion/checkpoint/resume. It does **not** fine-tune the 3B neural model. Dataset ingestion for the LLM will be used by V71's retrieval/memory layer first; neural fine-tuning requires a separate adapter-training implementation and should be benchmarked before claiming it works on this phone.
 
-## 3. Resume training
+For public Hugging Face streams install `python -m pip install datasets huggingface_hub`. Only use datasets after checking source, license, privacy, revision and underlying item rights. The license allowlist is a first filter, not legal clearance. Local and public sources can be mixed through the current streaming data path.
 
-Use the same output file and add `--resume`:
+## 6. Persistence and resume
 
-```bash
-python -m v71.cli train-text --data ~/storage/shared/Download/V71Corpus \
-  --output ~/storage/shared/V71/text_model.json --resume \
-  --max-documents 5000 --checkpoint-every 50
-```
+Save model GGUF files and V71 data/checkpoints under `~/` or `~/storage/shared/V71`, not only in a transient process. Keep a second copy of the dataset manifest and checkpoints. Never commit large weights, private datasets, personal data or tokens to the public GitHub repository.
 
-The model is saved atomically as JSON. Keep checkpoints on phone storage, not only in a temporary Termux session.
+## Current limitations
 
-## 4. Generate a continuation
-
-```bash
-python -m v71.cli generate --model ~/storage/shared/V71/text_model.json \
-  --prompt "象数理一体化模型" --tokens 60
-```
-
-## 5. Public datasets and mixed training
-
-The CLI can stream public Hugging Face datasets after installing optional dependencies:
-
-```bash
-python -m pip install datasets huggingface_hub
-```
-
-A public dataset must have a declared license accepted by the current allowlist. Example:
-
-```bash
-python -m v71.cli train-text \
-  --data ~/storage/shared/Download/MyNotes \
-  --hf-dataset DATASET_ID --license cc-by-4.0 \
-  --output ~/storage/shared/V71/mixed_model.json \
-  --max-documents 10000
-```
-
-Replace DATASET_ID with a real dataset ID after checking its dataset card, source terms, privacy constraints, and underlying content rights. A metadata license field is only a first screening gate, not a legal determination. Never upload private data, access tokens, or personal records to this public repository.
-
-## Current model boundary
-
-The current CPU trainer is an actual trainable n-gram text baseline with persistent counts and resume support. It is useful for validating the end-to-end data/training/checkpoint path and simple local-domain continuation. It is **not** a neural Transformer, pretrained LLM, or evidence of general reasoning. The adaptive per-layer learning-rate controller is provided for subsequent gradient-trained neural modules; count-based n-gram updates do not have a gradient learning rate.
-
-For a neural multilingual text model, use a supported Linux/Python environment (for example proot-distro Ubuntu where compatible PyTorch wheels are available) or a GPU host. Android/Termux native PyTorch availability depends on device, ABI, Python version, and wheel support; do not assume `pip install torch` will work on every phone.
+- Verified target: ARM64 CPU inference via llama.cpp; acceleration is optional.
+- Not yet verified on this exact Redmi K70E: native compilation, throughput, thermal throttling, Vulkan availability, and long-session stability.
+- Full neural pretraining from scratch on the phone is not a viable target.
+- Neural LoRA fine-tuning on the phone is not yet implemented or validated. The first useful route is pretrained LLM inference + local retrieval memory + V71 stage evolution, followed by small adapter tuning only if device tests support it.
