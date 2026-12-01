@@ -67,7 +67,7 @@ python -m v71.cli chat \
   --tokens 256 --context 4096
 ```
 
-The V71 runtime uses llama.cpp with CPU threads selected conservatively to leave resources for Android. The default profile starts with zero GPU layers. If the device exposes a working Vulkan backend in a later tested build, that can be enabled explicitly after benchmarking.
+The V71 runtime uses llama.cpp with CPU threads selected conservatively to leave resources for Android. Backend mode defaults to `auto`: it asks the installed llama.cpp binary to list its compiled devices. If a compatible Vulkan/OpenCL/CUDA device is actually reported, V71 offloads only a small initial group of layers (8) and leaves the rest on CPU; if no accelerator is reported, it uses CPU only. Use `--backend cpu` to force CPU-only execution. This does not assume that the Mali GPU or MediaTek NPU is available through Termux.
 
 ## 5. Phone-local datasets and public datasets
 
