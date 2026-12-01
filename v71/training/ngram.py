@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Iterable
 from v71.training.checkpoint import atomic_write_json
 
-_TOKEN_RE = re.compile(r"[\u3400-\u9fff]|[A-Za-z]+(?:'[A-Za-z]+)?|\d+|[^\s]", re.UNICODE)
+_TOKEN_RE = re.compile(r"[\u3400-\u9fff]|[A-Za-z]+(?:'[A-Za-z]+)?|\d+|\s+|[^\s]", re.UNICODE)
 
 def tokenize(text: str) -> list[str]:
     return _TOKEN_RE.findall(text)
@@ -85,6 +85,7 @@ class NGramLanguageModel:
         nll = 0.0
         count = covered = 0
         vocab_size = max(1, len(self.unigram))
+        total_unigrams = sum(self.unigram.values())
         for text in documents:
             tokens = tokenize(text)
             padded = ["<BOS>"] * (self.order - 1) + tokens + ["<EOS>"]
@@ -92,9 +93,8 @@ class NGramLanguageModel:
                 target = padded[i]
                 ctx = tuple(padded[i-(self.order-1):i])
                 probs = self.predict_next(ctx, top_k=vocab_size)
-                probability = next((p for t, p in probs if t == target), 1.0 / (sum(self.unigram.values()) + vocab_size))
-                if probability > 0:
-                    nll -= math.log(probability)
+                probability = next((p for t, p in probs if t == target), 1.0 / (total_unigrams + vocab_size))
+                nll -= math.log(max(probability, 1e-12))
                 count += 1
                 covered += int(any(t == target for t, _ in probs))
         return {"tokens": count, "coverage": covered / count if count else 0.0,
@@ -103,8 +103,7 @@ class NGramLanguageModel:
     def to_dict(self) -> dict:
         return {"schema_version": 1, "model_type": "cpu_ngram", "order": self.order,
                 "min_count": self.min_count, "documents_seen": self.documents_seen,
-                "tokens_seen": self.tokens_seen,
-                "unigram": dict(self.unigram),
+                "tokens_seen": self.tokens_seen, "unigram": dict(self.unigram),
                 "counts": {key: dict(value) for key, value in self.counts.items()}}
 
     def save(self, path: str | Path) -> None:
