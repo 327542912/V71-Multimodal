@@ -7,7 +7,12 @@ venv/
 *.pt
 *.pth
 *.ckpt
+*.gguf
+*.safetensors
+*.bin
 checkpoints/
 datasets/
 data/private/
+models/
+v71_runs/
 .DS_Store
