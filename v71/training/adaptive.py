@@ -1,5 +1,6 @@
 """Adaptive per-level/per-layer optimization policy; framework-agnostic."""
 from __future__ import annotations
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -23,10 +24,10 @@ class AdaptiveState:
     history: list[dict[str, Any]] = field(default_factory=list)
 
 class AdaptiveTrainingController:
-    """Adjust optimizer param groups independently using validation metrics.
+    """Adjust each optimizer group independently from validation feedback.
 
-    Each optimizer param group may declare 'v71_level' (e.g. xiang/shu/li,
-    embedding/encoder/projection). Lower validation loss is assumed better.
+    Groups may declare v71_level such as xiang/shu/li or embedding/encoder/projection.
+    Lower validation loss is assumed better. Group-specific initial LRs are preserved.
     """
     def __init__(self, optimizer, config: AdaptiveConfig | None = None):
         self.optimizer = optimizer
@@ -39,7 +40,7 @@ class AdaptiveTrainingController:
             group.setdefault("v71_level", key)
 
     def step(self, validation_metric: float) -> dict[str, float]:
-        if validation_metric != validation_metric:
+        if not math.isfinite(float(validation_metric)):
             raise ValueError("validation metric must be finite")
         self.state.steps += 1
         improved = self.state.best_metric is None or validation_metric < self.state.best_metric - self.config.min_delta
@@ -66,11 +67,12 @@ class AdaptiveTrainingController:
         return result
 
     def state_dict(self) -> dict[str, Any]:
-        return {"config": self.config.__dict__, "state": self.state.__dict__}
+        return {"config": self.config.__dict__.copy(), "state": self.state.__dict__}
 
     def load_state_dict(self, payload: dict[str, Any]) -> None:
-        raw = payload.get("state", {})
-        self.state = AdaptiveState(**raw)
+        if "config" in payload:
+            self.config = AdaptiveConfig(**payload["config"])
+        self.state = AdaptiveState(**payload.get("state", {}))
         for group in self.optimizer.param_groups:
             key = str(group.get("v71_level", ""))
             if key in self.state.level_multipliers:
