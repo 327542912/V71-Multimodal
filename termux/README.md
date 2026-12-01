@@ -2,7 +2,7 @@
 
 ## Honest capability target
 
-This device can run a **real pretrained instruction LLM locally** in GGUF quantized form. V71 uses llama.cpp for neural language generation and keeps its Xiang→Shu→Li stage history, evidence ledger, review scheduler, and local corpus as the cognition/memory layer around that model.
+This device can run a **real pretrained instruction LLM locally** in GGUF quantized form. The current V71 CLI invokes llama.cpp for neural language generation. The stage ledger, evidence assessment, review planner, and local dataset pipeline are present as separate framework modules; automatic RAG retrieval and full stage-ledger orchestration inside every LLM chat turn are still under development.
 
 Do not confuse the experimental n-gram baseline with the LLM: it is only a data-pipeline test. The phone is not a realistic platform for pretraining a multi-billion-parameter model from random initialization. It can run inference and manage/learn from local knowledge; parameter fine-tuning is a separate, very slow and memory-constrained task.
 
@@ -15,11 +15,9 @@ pkg update && pkg upgrade -y
 pkg install git cmake clang make ninja python git-lfs -y
 termux-setup-storage
 termux-wake-lock
-```
 
-Check device capabilities after installing the V71 package:
-
-```bash
+cd ~
+git clone https://github.com/327542912/V71-Multimodal.git
 cd ~/V71-Multimodal
 python -m pip install -e .
 python -m v71.cli device
