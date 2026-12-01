@@ -10,7 +10,7 @@ This repository is a fresh reference implementation reconstructed from the proje
 - **Stage evolution (C):** each new evidence event appends a stage; earlier stages are retained.
 - **Conflict preservation:** support and refutation evidence can coexist; a changed judgment is not automatically proof of semantic contradiction.
 - **Shared multilingual core:** Chinese, English, and Japanese share one evidence and stage ledger.
-- **Real neural text inference:** a local GGUF instruction model can be run through llama.cpp; V71 supplies the surrounding memory/evidence/learning framework.
+- **Real neural text inference:** a local GGUF instruction model can be run through llama.cpp. Stage memory, evidence assessment, and review planning are separate modules; automatic RAG-to-chat orchestration remains future work.
 - **CPU-first Android:** Termux device detection selects conservative CPU settings. Vulkan/OpenCL are optional and are not assumed to work without a compatible llama.cpp build and device driver.
 - **Data sources:** local Termux files and public Hugging Face streaming datasets can be mixed; source/license screening and local manifests are supported.
 
@@ -21,14 +21,14 @@ This repository is a fresh reference implementation reconstructed from the proje
 | Stage/evidence model and Xiang→Shu→Li engine | Initial rule-based reference implementation |
 | Append-only stage history | Implemented |
 | Semantic contradiction and source verification | Basic evidence-weighted claim module; deeper verification still required |
-| Real pretrained LLM inference | llama.cpp GGUF adapter; not yet tested on the Redmi K70E |
+| Real pretrained LLM inference | llama.cpp GGUF CLI adapter; not yet tested on the Redmi K70E |
 | On-device neural pretraining | Not feasible as the target on this phone |
 | CPU text training | Experimental n-gram baseline only; not the main LLM |
 | Termux local data | TXT, MD, JSONL, CSV input |
 | Public dataset streaming | Hugging Face streaming with declared-license screening |
 | Mixed data sources | Round-robin local/public text streams |
 | Adaptive learning rate | Per optimizer parameter group; intended for future gradient-trained adapters |
-| Learning schedule/review | Mastery estimates, spaced review, prerequisite preview |
+| Learning schedule/review | Mastery estimates, spaced review, prerequisite preview; not yet connected to a live tutor loop |
 | Neural LoRA fine-tuning on phone | Not implemented or validated |
 | Image/audio/video training | Later phase |
 | Comparative cognitive evaluation | Not yet established |
