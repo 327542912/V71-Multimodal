@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "v71-multimodal"
+version = "0.1.0"
+description = "Stage-evolving Xiang-Shu-Li cognition architecture reference implementation"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+include = ["v71*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
