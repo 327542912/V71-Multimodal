@@ -34,6 +34,7 @@ def build_parser():
     chat.add_argument("--tokens", type=int, default=256)
     chat.add_argument("--context", type=int, default=None)
     chat.add_argument("--temperature", type=float, default=0.7)
+    chat.add_argument("--backend", choices=("cpu", "auto"), default="auto", help="auto uses a device only if this llama.cpp binary reports one; otherwise CPU")
     return parser
 
 def main(argv=None):
@@ -45,7 +46,7 @@ def main(argv=None):
         return 0
     if args.command == "chat":
         from v71.runtime.llama_cpp import LlamaCppRuntime
-        runtime = LlamaCppRuntime(args.model, executable=args.llama_cli)
+        runtime = LlamaCppRuntime(args.model, executable=args.llama_cli, backend=args.backend)
         print(runtime.generate(args.prompt, max_tokens=args.tokens,
                                context=args.context, temperature=args.temperature))
         return 0
