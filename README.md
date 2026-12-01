@@ -10,10 +10,9 @@ This repository is a fresh reference implementation reconstructed from the proje
 - **Stage evolution (C):** each new evidence event appends a stage; earlier stages are retained.
 - **Conflict preservation:** support and refutation evidence can coexist; a changed judgment is not automatically proof of semantic contradiction.
 - **Shared multilingual core:** Chinese, English, and Japanese share one evidence and stage ledger.
-- **Text first:** a CPU n-gram baseline now supports actual training, generation, evaluation, checkpointing, and resume.
-- **Learning adaptation:** per-parameter-group learning-rate control, mastery tracking, spaced review, and prerequisite-based preview planning are provided as framework components.
+- **Real neural text inference:** a local GGUF instruction model can be run through llama.cpp; V71 supplies the surrounding memory/evidence/learning framework.
+- **CPU-first Android:** Termux device detection selects conservative CPU settings. Vulkan/OpenCL are optional and are not assumed to work without a compatible llama.cpp build and device driver.
 - **Data sources:** local Termux files and public Hugging Face streaming datasets can be mixed; source/license screening and local manifests are supported.
-- **Multimodal boundary:** image/audio/video encoders are not yet validated end-to-end. Text comes first.
 
 ## Current implementation status
 
@@ -22,48 +21,44 @@ This repository is a fresh reference implementation reconstructed from the proje
 | Stage/evidence model and Xiang→Shu→Li engine | Initial rule-based reference implementation |
 | Append-only stage history | Implemented |
 | Semantic contradiction and source verification | Basic evidence-weighted claim module; deeper verification still required |
-| CPU text training | Trainable n-gram baseline with save/resume |
+| Real pretrained LLM inference | llama.cpp GGUF adapter; not yet tested on the Redmi K70E |
+| On-device neural pretraining | Not feasible as the target on this phone |
+| CPU text training | Experimental n-gram baseline only; not the main LLM |
 | Termux local data | TXT, MD, JSONL, CSV input |
 | Public dataset streaming | Hugging Face streaming with declared-license screening |
 | Mixed data sources | Round-robin local/public text streams |
-| Adaptive learning rate | Per optimizer parameter group; intended for gradient-trained models |
+| Adaptive learning rate | Per optimizer parameter group; intended for future gradient-trained adapters |
 | Learning schedule/review | Mastery estimates, spaced review, prerequisite preview |
-| Neural multilingual pretraining | Not yet implemented or validated |
+| Neural LoRA fine-tuning on phone | Not implemented or validated |
 | Image/audio/video training | Later phase |
 | Comparative cognitive evaluation | Not yet established |
 
-## Quick start
+## Run the real LLM
 
-Python 3.10+ is required.
+See [termux/README.md](termux/README.md) for the Redmi K70E setup: build llama.cpp, download an instruction-tuned GGUF model, and run:
 
 ```bash
-python -m pip install -e ".[dev]"
-pytest
+python -m v71.cli device
+python -m v71.cli chat --model ~/models/v71/model.gguf --prompt "你好，请介绍 V71。"
 ```
 
-Termux setup and phone-local dataset instructions are in [termux/README.md](termux/README.md).
+The example model in the guide is Qwen2.5-3B-Instruct GGUF Q4_K_M. Check its current model-specific license before use. The 3B model is a pretrained neural LLM; it is not trained from scratch by this repository.
 
-## CPU text baseline
-
-Train from local files:
+## Experimental CPU data baseline
 
 ```bash
 python -m v71.cli train-text --data ./corpus --output ./runs/text_model.json --checkpoint-every 50
+python -m v71.cli generate-baseline --model ./runs/text_model.json --prompt "象数理"
 ```
 
-Resume:
+This n-gram baseline validates ingestion, mixed datasets, and checkpoint recovery only. It is not a Transformer or LLM and must not be presented as one.
+
+## Tests
 
 ```bash
-python -m v71.cli train-text --data ./corpus --output ./runs/text_model.json --resume
+python -m pip install -e ".[dev]"
+python -m pytest -q
 ```
-
-Generate:
-
-```bash
-python -m v71.cli generate --model ./runs/text_model.json --prompt "象数理" --tokens 40
-```
-
-This n-gram model is a real CPU-trainable baseline useful for validating ingestion, local-domain continuation, dataset mixing, and checkpoint recovery. It is not a Transformer or a pretrained LLM and should not be presented as one. A neural text model is the next major milestone.
 
 ## Data governance
 
