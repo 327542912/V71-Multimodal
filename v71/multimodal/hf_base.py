@@ -22,7 +22,7 @@ def require_transformers():
         from transformers import AutoModel, AutoProcessor, AutoTokenizer
     except ImportError as exc:
         raise ImportError(
-            "Real pretrained encoders require the optional dependencies. "
+            "Real pretrained encoders require optional dependencies. "
             'Install with: pip install -e ".[multimodal]"'
         ) from exc
     return torch, AutoModel, AutoProcessor, AutoTokenizer
