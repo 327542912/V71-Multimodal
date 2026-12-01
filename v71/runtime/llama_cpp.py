@@ -48,7 +48,7 @@ class LlamaCppRuntime:
     def generate(self, prompt: str, *, system: str = "You are V71, a careful multilingual assistant. Distinguish evidence from assumptions, retain conflicting evidence, and state uncertainty.",
                  max_tokens: int = 256, context: int | None = None, temperature: float = 0.7) -> str:
         full_prompt = self._format_qwen_prompt(prompt, system)
-        gpu_layers = 99 if self.selected_device else 0
+        gpu_layers = 8 if self.selected_device else 0
         args = [self.executable, "-m", str(self.model_path), "-p", full_prompt,
                 "-n", str(max_tokens), "-c", str(context or self.settings["context"]),
                 "-t", str(self.settings["threads"]), "-ngl", str(gpu_layers),
