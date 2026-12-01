@@ -6,7 +6,7 @@ from v71.training.adaptive import AdaptiveTrainingController, AdaptiveConfig
 
 def test_review_schedule_and_prerequisite_preview():
     base = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    a = LearningItem("a", "基础")
+    a = LearningItem("a", "基础", mastery=0.8)
     a.record_result(0.95, base)
     b = LearningItem("b", "进阶", prerequisites=("a",))
     planner = LearningPlanner([a, b])
