@@ -1,12 +1,11 @@
-"""Append-only stage evolution engine.
+"""Append-only Xiang -> Shu -> Li stage evolution engine.
 
-This is an interpretable reference mechanism, not a trained neural model.
+The engine performs deterministic evidence accumulation. Model-assisted semantic conflict
+assessment and branch creation belong to CognitionOrchestrator, not this low-level engine.
 """
 from __future__ import annotations
-
 from dataclasses import replace
 from uuid import uuid4
-
 from .state import Evidence, LiState, ObjectHistory, ShuState, Stage, XiangState
 
 
@@ -19,17 +18,16 @@ class V71Engine:
             raise ValueError("object_id must not be empty")
         history = self.histories.setdefault(object_id, ObjectHistory(object_id))
         previous = history.current
-
-        # Xiang changes first: preserve observations and attach the new evidence.
         prior_evidence = previous.evidence if previous else ()
         all_evidence = prior_evidence + (evidence,)
+
+        # 1. Xiang: the new evidence changes the observable state; preserve all prior evidence.
         xiang = XiangState(
             observations=tuple(item.content for item in all_evidence),
             evidence_ids=tuple(item.evidence_id for item in all_evidence),
             features={"languages": sorted({item.language for item in all_evidence})},
         )
-
-        # Shu changes second: aggregate evidence confidence and count.
+        # 2. Shu: recompute evidence statistics from the complete accumulated history.
         confidence_sum = sum(item.confidence for item in all_evidence)
         shu = ShuState(
             values={
@@ -38,24 +36,16 @@ class V71Engine:
             },
             evidence_count=len(all_evidence),
         )
-
-        # Li changes last: produce a transparent provisional synthesis.
+        # 3. Li: the low-level engine records a transparent provisional synthesis.
         distinct = tuple(dict.fromkeys(item.content for item in all_evidence))
-        rationale = tuple(f"[{item.language}/{item.source}] {item.content}" for item in all_evidence)
-        judgment = " | ".join(distinct)
+        rationale = tuple(
+            f"[{item.language}/{item.source}] {item.content}" for item in all_evidence
+        )
         li = LiState(
-            judgment=judgment,
+            judgment=" | ".join(distinct),
             confidence=shu.values["mean_confidence"],
             rationale=rationale,
         )
-
-        # Preserve incompatible prior judgments as a branch. This conservative
-        # heuristic flags a changed judgment; semantic contradiction detection is future work.
-        branch_ids: tuple[str, ...] = ()
-        if previous and previous.li.judgment != li.judgment:
-            branch_id = str(uuid4())
-            history.branches[branch_id] = [previous]
-            branch_ids = (branch_id,)
 
         stage = Stage(
             object_id=object_id,
@@ -66,7 +56,6 @@ class V71Engine:
             xiang=xiang,
             shu=shu,
             li=li,
-            branch_ids=branch_ids,
         )
         history.stages.append(stage)
         return stage
@@ -75,7 +64,6 @@ class V71Engine:
         return self.histories[object_id]
 
     def fork_current(self, object_id: str, branch_name: str) -> Stage:
-        """Create a named snapshot branch from the current stage."""
         history = self.histories[object_id]
         if history.current is None:
             raise ValueError("Cannot fork an object without a stage")
