@@ -12,6 +12,7 @@ if [ -d "$REPO_DIR/.git" ]; then
  stamp="$(date +%Y%m%d-%H%M%S)"; backup="$HOME/V71-backup-$stamp"; mkdir -p "$backup"
  git status --short > "$backup/git-status.txt" || true
  git diff > "$backup/local-changes.patch" || true
+ git stash push --include-untracked -m "V71 auto-upgrade backup $stamp" || true
  [ ! -d v71_runs ] || cp -a v71_runs "$backup/"
  echo "本地状态和 v71_runs 已备份到 $backup"
  git fetch origin "$BRANCH"; git checkout -B "$BRANCH" "origin/$BRANCH"
