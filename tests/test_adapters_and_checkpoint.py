@@ -13,9 +13,17 @@ def test_text_adapter():
     assert payload.language == "ja"
 
 
-def test_image_adapter_is_explicitly_unimplemented():
-    with pytest.raises(NotImplementedError):
-        ImageAdapter().normalize(b"image-bytes")
+def test_image_adapter_normalizes_without_loading_model():
+    adapter = ImageAdapter()
+    payload = adapter.normalize(b"image-bytes", source="unit-test")
+    assert payload.modality == "image"
+    assert payload.content == b"image-bytes"
+    assert adapter.model is None
+
+
+def test_image_adapter_rejects_empty_payload():
+    with pytest.raises(ValueError):
+        ImageAdapter().normalize(None)
 
 
 def test_atomic_json_supports_array_like_values(tmp_path):

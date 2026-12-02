@@ -3,12 +3,9 @@
 This is an interpretable reference mechanism, not a trained neural model.
 """
 from __future__ import annotations
-
 from dataclasses import replace
 from uuid import uuid4
-
 from .state import Evidence, LiState, ObjectHistory, ShuState, Stage, XiangState
-
 
 class V71Engine:
     def __init__(self) -> None:
@@ -19,54 +16,43 @@ class V71Engine:
             raise ValueError("object_id must not be empty")
         history = self.histories.setdefault(object_id, ObjectHistory(object_id))
         previous = history.current
-
-        # Xiang changes first: preserve observations and attach the new evidence.
         prior_evidence = previous.evidence if previous else ()
         all_evidence = prior_evidence + (evidence,)
+
+        # Xiang changes first: preserve observations and attach new evidence.
         xiang = XiangState(
             observations=tuple(item.content for item in all_evidence),
             evidence_ids=tuple(item.evidence_id for item in all_evidence),
             features={"languages": sorted({item.language for item in all_evidence})},
         )
-
         # Shu changes second: aggregate evidence confidence and count.
         confidence_sum = sum(item.confidence for item in all_evidence)
-        shu = ShuState(
-            values={
-                "evidence_count": float(len(all_evidence)),
-                "mean_confidence": confidence_sum / len(all_evidence),
-            },
-            evidence_count=len(all_evidence),
-        )
-
-        # Li changes last: produce a transparent provisional synthesis.
+        shu = ShuState(values={
+            "evidence_count": float(len(all_evidence)),
+            "mean_confidence": confidence_sum / len(all_evidence),
+        }, evidence_count=len(all_evidence))
+        # Li changes last: transparent provisional evidence synthesis.
         distinct = tuple(dict.fromkeys(item.content for item in all_evidence))
         rationale = tuple(f"[{item.language}/{item.source}] {item.content}" for item in all_evidence)
-        judgment = " | ".join(distinct)
-        li = LiState(
-            judgment=judgment,
-            confidence=shu.values["mean_confidence"],
-            rationale=rationale,
-        )
+        li = LiState(judgment=" | ".join(distinct),
+                     confidence=shu.values["mean_confidence"], rationale=rationale)
 
-        # Preserve incompatible prior judgments as a branch. This conservative
-        # heuristic flags a changed judgment; semantic contradiction detection is future work.
+        # A new stage is normal evolution, not automatically a contradiction.
+        # Fork only when incoming evidence explicitly carries counterevidence or
+        # a contradiction marker. Semantic contradiction detection is separate work.
         branch_ids: tuple[str, ...] = ()
-        if previous and previous.li.judgment != li.judgment:
+        meta = evidence.metadata or {}
+        has_counterevidence = bool(meta.get("counterevidence")) or bool(meta.get("contradicts"))
+        if previous and has_counterevidence:
             branch_id = str(uuid4())
             history.branches[branch_id] = [previous]
             branch_ids = (branch_id,)
 
         stage = Stage(
-            object_id=object_id,
-            stage_index=len(history.stages),
+            object_id=object_id, stage_index=len(history.stages),
             parent_stage_id=previous.stage_id if previous else None,
-            stage_id=str(uuid4()),
-            evidence=all_evidence,
-            xiang=xiang,
-            shu=shu,
-            li=li,
-            branch_ids=branch_ids,
+            stage_id=str(uuid4()), evidence=all_evidence, xiang=xiang,
+            shu=shu, li=li, branch_ids=branch_ids,
         )
         history.stages.append(stage)
         return stage
@@ -75,7 +61,6 @@ class V71Engine:
         return self.histories[object_id]
 
     def fork_current(self, object_id: str, branch_name: str) -> Stage:
-        """Create a named snapshot branch from the current stage."""
         history = self.histories[object_id]
         if history.current is None:
             raise ValueError("Cannot fork an object without a stage")
