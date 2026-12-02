@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "v71-multimodal"
-version = "0.3.0"
+version = "0.3.1"
 description = "Stage-evolving Xiang-Shu-Li cognition architecture reference implementation"
 requires-python = ">=3.10"
 dependencies = []
@@ -17,6 +17,7 @@ v71-evolve = "v71.cognition.cli:main"
 dev = ["pytest>=7"]
 data = ["datasets>=2.18", "huggingface_hub>=0.20"]
 neural = ["torch>=2.1", "transformers>=4.40"]
+multimodal = ["torch>=2.1", "transformers>=4.40", "Pillow>=10"]
 
 [tool.setuptools.packages.find]
 include = ["v71*"]
