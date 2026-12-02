@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 REPO_URL="https://github.com/327542912/V71-Multimodal.git"
 REPO_DIR="${V71_HOME:-$HOME/V71-Multimodal}"
-BRANCH="v71-cognition-oneclick"
+BRANCH="v71-final-integrated"
 echo "=== V71 象数理阶段演化一键升级 ==="
 command -v git >/dev/null || { echo "请先 pkg install git"; exit 1; }
 command -v python >/dev/null || { echo "请先 pkg install python"; exit 1; }
