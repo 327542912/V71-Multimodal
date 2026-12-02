@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "v71-multimodal"
-version = "0.3.1"
-description = "Stage-evolving Xiang-Shu-Li cognition architecture reference implementation"
+version = "0.4.0"
+description = "Integrated stage-evolving Xiang-Shu-Li cognition architecture"
 requires-python = ">=3.10"
 dependencies = []
 
