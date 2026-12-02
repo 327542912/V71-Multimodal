@@ -17,7 +17,7 @@ if [ -d "$REPO_DIR/.git" ]; then
 else
  git clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$REPO_DIR"; cd "$REPO_DIR"
 fi
-python -m pip install -e .
+python -m pip install -e '.[dev]'
 python -m compileall -q v71
 python -m pytest -q
 mkdir -p "$HOME/.config/v71"
