@@ -6,6 +6,7 @@ BRANCH="v71-cognition-oneclick"
 echo "=== V71 象数理阶段演化一键升级 ==="
 command -v git >/dev/null || { echo "请先 pkg install git"; exit 1; }
 command -v python >/dev/null || { echo "请先 pkg install python"; exit 1; }
+command -v curl >/dev/null || { echo "请先 pkg install curl"; exit 1; }
 if [ -d "$REPO_DIR/.git" ]; then
  cd "$REPO_DIR"
  stamp="$(date +%Y%m%d-%H%M%S)"; backup="$HOME/V71-backup-$stamp"; mkdir -p "$backup"
@@ -13,7 +14,7 @@ if [ -d "$REPO_DIR/.git" ]; then
  git diff > "$backup/local-changes.patch" || true
  [ ! -d v71_runs ] || cp -a v71_runs "$backup/"
  echo "本地状态和 v71_runs 已备份到 $backup"
- git fetch origin "$BRANCH"; git checkout "$BRANCH"; git pull --ff-only origin "$BRANCH"
+ git fetch origin "$BRANCH"; git checkout -B "$BRANCH" "origin/$BRANCH"
 else
  git clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$REPO_DIR"; cd "$REPO_DIR"
 fi
